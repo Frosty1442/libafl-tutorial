@@ -1,0 +1,17 @@
+[package]
+name = "basic-fuzzer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libafl = "0.11"
+libafl_bolts = "0.11"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+
+[[bin]]
+name = "fuzzer"
+path = "src/main.rs"

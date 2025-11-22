@@ -1,0 +1,30 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Fuzzer outputs
+corpus/
+crashes/
+queue/
+hangs/
+solutions/
+*.profraw
+*.profdata
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flamegraph
+flamegraph.svg
+perf.data
+perf.data.old
