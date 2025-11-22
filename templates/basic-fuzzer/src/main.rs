@@ -14,6 +14,7 @@ use libafl::{
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
     state::StdState,
+    Evaluator,  // Needed for add_input method
     Error,
 };
 use libafl_bolts::{current_nanos, rands::StdRand, tuples::tuple_list, AsSlice};
@@ -48,7 +49,9 @@ static mut COVERAGE_MAP: [u8; MAP_SIZE] = [0; MAP_SIZE];
 
 /// The harness wraps your target function and handles coverage
 fn harness(input: &BytesInput) -> ExitKind {
-    let bytes = input.target_bytes().as_slice();
+    // Fix lifetime issue - store target_bytes result
+    let target_bytes = input.target_bytes();
+    let bytes = target_bytes.as_slice();
 
     // Simple coverage simulation (replace with real instrumentation)
     unsafe {
@@ -75,6 +78,7 @@ fn main() -> Result<(), Error> {
     println!("🚀 Starting LibAFL fuzzer");
 
     // Create observer (watches coverage map)
+    #[allow(static_mut_refs)]  // Needed for coverage map access
     let observer = unsafe { StdMapObserver::new("coverage", &mut COVERAGE_MAP) };
 
     // Create feedback (decides if input is interesting)
@@ -104,22 +108,21 @@ fn main() -> Result<(), Error> {
     // Create fuzzer (orchestrates everything)
     let mut fuzzer = StdFuzzer::new(scheduler, feedback, objective);
 
+    // Create a mutable closure wrapping the harness
+    let mut harness_fn = |input: &BytesInput| harness(input);
+
     // Create executor (runs the harness)
     let mut executor = InProcessExecutor::new(
-        &mut harness,
+        &mut harness_fn,
         tuple_list!(observer),
         &mut fuzzer,
         &mut state,
         &mut event_manager,
     )?;
 
-    // Load initial seeds
-    state.load_initial_inputs(
-        &mut fuzzer,
-        &mut executor,
-        &mut event_manager,
-        &[BytesInput::new(b"SEED".to_vec())],
-    )?;
+    // Add initial seed to corpus
+    let seed_input = BytesInput::new(b"SEED".to_vec());
+    fuzzer.add_input(&mut state, &mut executor, &mut event_manager, seed_input)?;
 
     // Create mutation stage
     let mutator = StdScheduledMutator::new(havoc_mutations());
