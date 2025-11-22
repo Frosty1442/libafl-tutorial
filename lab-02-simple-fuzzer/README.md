@@ -109,6 +109,7 @@ use libafl::{
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
     state::StdState,
+    Evaluator,  // Needed for add_input method
     Error,
 };
 use libafl_bolts::{
@@ -134,6 +135,7 @@ static mut COVERAGE_MAP: [u8; 16] = [0; 16];
 /// The harness - wraps our target function for LibAFL
 /// This is what gets called on each fuzzing iteration
 fn harness(input: &BytesInput) -> ExitKind {
+    // Store target_bytes to avoid lifetime issues
     let target_bytes = input.target_bytes();
     let bytes = target_bytes.as_slice();
 
@@ -165,6 +167,7 @@ fn main() -> Result<(), Error> {
 
     // Step 1: Create observer
     // This watches the coverage map during execution
+    #[allow(static_mut_refs)]
     let observer = unsafe {
         StdMapObserver::new("coverage", &mut COVERAGE_MAP)
     };
@@ -207,8 +210,10 @@ fn main() -> Result<(), Error> {
 
     // Step 9: Create executor
     // This actually runs the harness
+    // Wrap harness in a closure to avoid lifetime issues
+    let mut harness_fn = |input: &BytesInput| harness(input);
     let mut executor = InProcessExecutor::new(
-        &mut harness,
+        &mut harness_fn,
         tuple_list!(observer),
         &mut fuzzer,
         &mut state,
@@ -216,12 +221,8 @@ fn main() -> Result<(), Error> {
     )?;
 
     // Step 10: Add initial seed input
-    state.load_initial_inputs(
-        &mut fuzzer,
-        &mut executor,
-        &mut event_manager,
-        &[BytesInput::new(b"SEED".to_vec())],
-    )?;
+    let seed_input = BytesInput::new(b"SEED".to_vec());
+    fuzzer.add_input(&mut state, &mut executor, &mut event_manager, seed_input)?;
 
     // Step 11: Create mutational stage
     // This mutates inputs

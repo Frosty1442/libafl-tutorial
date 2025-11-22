@@ -113,8 +113,9 @@ fn main() -> Result<(), Error> {
     let mut fuzzer = StdFuzzer::new(scheduler, feedback, objective);
 
     // 6. Executor
+    let mut harness_fn = |input: &BytesInput| harness(input);
     let mut executor = InProcessExecutor::new(
-        &mut harness,
+        &mut harness_fn,
         tuple_list!(obs),
         &mut fuzzer,
         &mut state,
@@ -122,10 +123,8 @@ fn main() -> Result<(), Error> {
     )?;
 
     // 7. Seeds
-    state.load_initial_inputs(
-        &mut fuzzer, &mut executor, &mut mgr,
-        &[BytesInput::new(b"seed".to_vec())],
-    )?;
+    let seed = BytesInput::new(b"seed".to_vec());
+    fuzzer.add_input(&mut state, &mut executor, &mut mgr, seed)?;
 
     // 8. Mutations & Stages
     let mutator = StdScheduledMutator::new(havoc_mutations());
@@ -155,6 +154,7 @@ use libafl::{
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
     state::StdState,
+    Evaluator,  // For add_input method
     Error,
 };
 
