@@ -126,11 +126,11 @@ All code examples have been tested for compilation:
 | **Lab 1** | ℹ️ **Conceptual** | Type system explanations, no executable code |
 | **Lab 2** | ✅ **TESTED** | Simple fuzzer compiles and runs |
 | **Lab 3** | ✅ **TESTED** | Multi-observer example compiles |
-| **Lab 4** | ⚠️ **Partial** | Concepts accurate, some examples need LibAFL 0.11 API updates |
+| **Lab 4** | ⚠️ **Partial** | Concepts accurate, custom executor examples need additional work |
 | **Lab 5** | ℹ️ **Reference** | Debugging guide, conceptual examples |
 | **Lab 6** | ⚠️ **Conceptual** | QEMU examples require qemu-system installation |
 
-**Tested on**: LibAFL 0.11.2, Rust 1.x
+**Tested on**: LibAFL 0.15.4 (latest), Rust 1.x
 
 ## Setup
 
