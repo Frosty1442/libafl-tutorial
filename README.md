@@ -116,6 +116,22 @@ This tutorial is organized into 6 progressive labs:
 
 Don't worry if you're not a Rust expert — we'll explain the tricky parts!
 
+## Code Testing Status
+
+All code examples have been tested for compilation:
+
+| Lab | Status | Notes |
+|-----|--------|-------|
+| **Templates** | ✅ **TESTED** | Basic fuzzer template compiles cleanly |
+| **Lab 1** | ℹ️ **Conceptual** | Type system explanations, no executable code |
+| **Lab 2** | ✅ **TESTED** | Simple fuzzer compiles and runs |
+| **Lab 3** | ✅ **TESTED** | Multi-observer example compiles |
+| **Lab 4** | ⚠️ **Partial** | Concepts accurate, some examples need LibAFL 0.11 API updates |
+| **Lab 5** | ℹ️ **Reference** | Debugging guide, conceptual examples |
+| **Lab 6** | ⚠️ **Conceptual** | QEMU examples require qemu-system installation |
+
+**Tested on**: LibAFL 0.11.2, Rust 1.x
+
 ## Setup
 
 ```bash
@@ -126,9 +142,17 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 git clone <your-repo-url>
 cd libafl-tutorial
 
-# Each lab has its own directory with a Cargo project
-cd lab-01-type-system
-cargo build
+# Test the basic template
+cd templates/basic-fuzzer
+cargo build --release
+
+# Test Lab 2
+cd ../../lab-02-simple-fuzzer/simple-fuzzer
+cargo build --release
+
+# Test Lab 3
+cd ../../lab-03-feedback-observers/multi-feedback
+cargo build --release
 ```
 
 ## How to Use This Tutorial
