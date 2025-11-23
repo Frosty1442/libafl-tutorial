@@ -6,7 +6,7 @@ use libafl::{
     fuzzer::{Fuzzer, StdFuzzer},
     inputs::{BytesInput, HasTargetBytes},
     monitors::SimpleMonitor,
-    mutators::scheduled::{havoc_mutations, StdScheduledMutator},
+    mutators::{havoc_mutations::havoc_mutations, scheduled::HavocScheduledMutator},
     observers::{StdMapObserver, TimeObserver},
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
@@ -14,7 +14,7 @@ use libafl::{
     Evaluator,
     Error,
 };
-use libafl_bolts::{current_nanos, rands::StdRand, tuples::tuple_list, AsSlice};
+use libafl_bolts::{current_nanos, nonzero, rands::StdRand, tuples::tuple_list, AsSlice};
 
 fn parse_input(data: &[u8]) -> Result<(), ()> {
     if data.len() > 4 && &data[0..4] == b"FUZZ" {
@@ -91,7 +91,7 @@ fn main() -> Result<(), Error> {
     let seed = BytesInput::new(b"SEED".to_vec());
     fuzzer.add_input(&mut state, &mut executor, &mut event_manager, seed)?;
 
-    let mutator = StdScheduledMutator::new(havoc_mutations());
+    let mutator = HavocScheduledMutator::new(havoc_mutations());
     let mut stages = tuple_list!(StdMutationalStage::new(mutator));
 
     println!("✅ Multi-feedback fuzzer initialized!");

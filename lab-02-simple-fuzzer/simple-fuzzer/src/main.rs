@@ -7,7 +7,7 @@ use libafl::{
     fuzzer::{Fuzzer, StdFuzzer},
     inputs::{BytesInput, HasTargetBytes},
     monitors::SimpleMonitor,
-    mutators::scheduled::{havoc_mutations, StdScheduledMutator},
+    mutators::{havoc_mutations::havoc_mutations, scheduled::HavocScheduledMutator},
     observers::StdMapObserver,
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
@@ -92,7 +92,7 @@ fn main() -> Result<(), Error> {
     let seed_input = BytesInput::new(b"SEED".to_vec());
     fuzzer.add_input(&mut state, &mut executor, &mut event_manager, seed_input)?;
 
-    let mutator = StdScheduledMutator::new(havoc_mutations());
+    let mutator = HavocScheduledMutator::new(havoc_mutations());
     let mut stages = tuple_list!(StdMutationalStage::new(mutator));
 
     println!("✅ Fuzzer initialized successfully!");

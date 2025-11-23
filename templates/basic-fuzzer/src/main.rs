@@ -7,17 +7,17 @@ use libafl::{
     executors::{inprocess::InProcessExecutor, ExitKind},
     feedbacks::{CrashFeedback, MaxMapFeedback},
     fuzzer::{Fuzzer, StdFuzzer},
+    generators::RandBytesGenerator,
     inputs::{BytesInput, HasTargetBytes},
     monitors::SimpleMonitor,
-    mutators::scheduled::{havoc_mutations, StdScheduledMutator},
+    mutators::{havoc_mutations::havoc_mutations, scheduled::HavocScheduledMutator},
     observers::StdMapObserver,
     schedulers::QueueScheduler,
     stages::mutational::StdMutationalStage,
     state::StdState,
-    Evaluator,  // Needed for add_input method
     Error,
 };
-use libafl_bolts::{current_nanos, rands::StdRand, tuples::tuple_list, AsSlice};
+use libafl_bolts::{current_nanos, nonzero, rands::StdRand, tuples::tuple_list, AsSlice};
 
 // ==============================================================================
 // STEP 1: Define your target function
@@ -120,12 +120,18 @@ fn main() -> Result<(), Error> {
         &mut event_manager,
     )?;
 
-    // Add initial seed to corpus
-    let seed_input = BytesInput::new(b"SEED".to_vec());
-    fuzzer.add_input(&mut state, &mut executor, &mut event_manager, seed_input)?;
+    // Generate initial inputs
+    let mut generator = RandBytesGenerator::new(nonzero!(32));
+    state.generate_initial_inputs(
+        &mut fuzzer,
+        &mut executor,
+        &mut generator,
+        &mut event_manager,
+        4,
+    )?;
 
     // Create mutation stage
-    let mutator = StdScheduledMutator::new(havoc_mutations());
+    let mutator = HavocScheduledMutator::new(havoc_mutations());
     let mut stages = tuple_list!(StdMutationalStage::new(mutator));
 
     println!("✅ Fuzzer initialized!");
