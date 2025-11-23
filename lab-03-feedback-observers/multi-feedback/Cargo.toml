@@ -1,0 +1,12 @@
+[package]
+name = "multi-feedback"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libafl = "0.11"
+libafl_bolts = "0.11"
+
+[[bin]]
+name = "fuzzer"
+path = "src/main.rs"

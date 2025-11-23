@@ -267,45 +267,46 @@ use libafl::{
 
 fn main() -> Result<(), Error> {
     // Create observers
+    #[allow(static_mut_refs)]
     let map_observer = unsafe {
         StdMapObserver::new("coverage", &mut COVERAGE_MAP)
     };
     let time_observer = TimeObserver::new("time");
 
-    // Combine observers into a tuple
-    let observers = tuple_list!(map_observer, time_observer);
-    //              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    //              OT = (StdMapObserver<...>, TimeObserver)
-
-    // Create coverage feedback
-    let coverage_feedback = MaxMapFeedback::new(
-        observers.match_name("coverage").unwrap()
-    );
-
-    // Create time feedback
-    let time_feedback = TimeFeedback::new(
-        observers.match_name("time").unwrap()
-    );
-
-    // Combine feedbacks
-    let mut feedback = CombinedFeedback::new(
-        coverage_feedback,
-        time_feedback,
-    );
+    // IMPORTANT: Create feedback BEFORE tupling observers
+    // Feedback needs to reference the observer
+    let mut feedback = MaxMapFeedback::new(&map_observer);
 
     // Create objective (crash detection)
     let mut objective = CrashFeedback::new();
 
+    // NOW tuple the observers (they get moved here)
+    let observers = tuple_list!(map_observer, time_observer);
+    //              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    //              OT = (StdMapObserver<...>, TimeObserver)
+
     // Create state
     let mut state = StdState::new(
-        rng,
-        corpus,
-        solutions,
+        StdRand::with_seed(current_nanos()),
+        InMemoryCorpus::new(),
+        OnDiskCorpus::new("./crashes")?,
         &mut feedback,
         &mut objective,
     )?;
 
-    // Rest of fuzzer setup...
+    // ... rest of fuzzer setup (monitor, event manager, scheduler, fuzzer)
+
+    // Create executor with the observers tuple
+    let mut harness_fn = |input: &BytesInput| harness(input);
+    let mut executor = InProcessExecutor::new(
+        &mut harness_fn,
+        observers,  // Both observers are used here
+        &mut fuzzer,
+        &mut state,
+        &mut event_manager,
+    )?;
+
+    // ... rest of fuzzer setup
 }
 ```
 

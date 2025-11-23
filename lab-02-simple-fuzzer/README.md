@@ -95,7 +95,6 @@ Let's build each piece!
 Create `src/main.rs`:
 
 ```rust
-use std::ptr;
 use libafl::{
     corpus::{InMemoryCorpus, OnDiskCorpus},
     events::SimpleEventManager,
